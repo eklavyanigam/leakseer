@@ -94,4 +94,7 @@ func main() {
 		panic(err)
 	}
 	fmt.Println("Number of findings:", len(findings))
+	for _, finding := range findings {
+		fmt.Printf("%s:%d  %s  %s\n", finding.File, finding.Line, finding.Rule, finding.Preview)
+	}
 }
