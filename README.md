@@ -4,7 +4,7 @@ A command-line tool, written in Go, that scans files and folders for leaked secr
 
 > **Status: in progress.** This is a learning project, built one stage at a time. Not ready for real use yet.
 
-## Design rules
+## Design Rules
 - Standard library only, no third-party dependencies.
 - Findings never contain the full secret, only a masked preview.
 - No real secrets in the repo. All test values are fake.
