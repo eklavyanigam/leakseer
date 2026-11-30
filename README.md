@@ -7,7 +7,6 @@ A command-line tool, written in Go, that scans files and folders for leaked secr
 ## Design Rules
 - Standard library only, no third-party dependencies.
 - Findings never contain the full secret, only a masked preview.
-- No real secrets in the repo. All test values are fake.
 
 ## Progress
 - [x] Project setup
@@ -16,7 +15,7 @@ A command-line tool, written in Go, that scans files and folders for leaked secr
 - [ ] Pluggable detectors
 - [ ] Concurrent scanning
 - [ ] `.env` and MCP config rules
-- [ ] False-positive handling (inline ignore and ignore file)
+- [ ] False-positive handling
 - [ ] CLI flags, JSON output and exit codes
 - [ ] Docs, tests and CI
 
