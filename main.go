@@ -3,7 +3,9 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -48,6 +50,20 @@ func scanFile(path string) ([]Finding, error) {
 		return findings, err
 	}
 	return findings, nil
+}
+
+func scanFolder(root string) error {
+	return filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		if d.IsDir() {
+			return nil
+		}
+		fmt.Println(path)
+		return nil
+	})
 }
 
 func maskValue(value string) string {
@@ -96,5 +112,9 @@ func main() {
 	fmt.Println("Number of findings:", len(findings))
 	for _, finding := range findings {
 		fmt.Printf("%s:%d  %s  %s\n", finding.File, finding.Line, finding.Rule, finding.Preview)
+	}
+	err = scanFolder("testdata/walk")
+	if err != nil {
+		panic(err)
 	}
 }
