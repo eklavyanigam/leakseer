@@ -11,7 +11,7 @@ A command-line tool, written in Go, that scans files and folders for leaked secr
 ## Progress
 - [x] Project setup
 - [x] Scan a single file
-- [ ] Recursive folder scanning
+- [x] Recursive folder scanning
 - [ ] Pluggable detectors
 - [ ] Concurrent scanning
 - [ ] `.env` and MCP config rules
