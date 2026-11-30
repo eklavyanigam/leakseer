@@ -52,18 +52,36 @@ func scanFile(path string) ([]Finding, error) {
 	return findings, nil
 }
 
-func scanFolder(root string) error {
-	return filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+func scanFolder(root string) ([]Finding, error, []error) {
+	findings := []Finding{}
+	scanErrors := []error{}
+	walkErr := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-
+		if d.IsDir() && (d.Name() == ".git" || d.Name() == "node_modules") {
+			return filepath.SkipDir
+		}
 		if d.IsDir() {
 			return nil
 		}
-		fmt.Println(path)
+		info, err := d.Info()
+		if err != nil {
+			scanErrors = append(scanErrors, err)
+			return nil
+		}
+		if !info.Mode().IsRegular() {
+			return nil
+		}
+		findingsFile, err := scanFile(path)
+		if err != nil {
+			scanErrors = append(scanErrors, err)
+			return nil
+		}
+		findings = append(findings, findingsFile...)
 		return nil
 	})
+	return findings, walkErr, scanErrors
 }
 
 func maskValue(value string) string {
@@ -113,8 +131,10 @@ func main() {
 	for _, finding := range findings {
 		fmt.Printf("%s:%d  %s  %s\n", finding.File, finding.Line, finding.Rule, finding.Preview)
 	}
-	err = scanFolder("testdata/walk")
+	folderFindings, err, errors := scanFolder("testdata/walk")
 	if err != nil {
 		panic(err)
 	}
+	fmt.Println("Folder findings:", len(folderFindings))
+	fmt.Println(errors)
 }
