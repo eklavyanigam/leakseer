@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -16,6 +17,27 @@ type Finding struct {
 	Line    int
 	Rule    string
 	Preview string
+}
+
+type Detector interface {
+	Name() string
+	Find(string) (string, bool)
+}
+
+type awsDetector struct{}
+
+var awsPattern = regexp.MustCompile(`\bAKIA[A-Z0-9]{16}\b`)
+
+func (a awsDetector) Name() string {
+	return "aws_access_key"
+}
+
+func (a awsDetector) Find(line string) (string, bool) {
+	key := awsPattern.FindString(line)
+	if key != "" {
+		return key, true
+	}
+	return key, false
 }
 
 func scanFile(path string) ([]Finding, error) {
