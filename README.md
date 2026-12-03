@@ -20,4 +20,4 @@ A command-line tool, written in Go, that scans files and folders for leaked secr
 - [ ] Docs, tests and CI
 
 ## Usage
-Not available yet.
+go run . <folder>

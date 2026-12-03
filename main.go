@@ -9,6 +9,8 @@ import (
 	"strings"
 )
 
+const maxSize = 1024 * 1024
+
 type Finding struct {
 	File    string
 	Line    int
@@ -52,14 +54,19 @@ func scanFile(path string) ([]Finding, error) {
 	return findings, nil
 }
 
-func scanFolder(root string) ([]Finding, error, []error) {
+func scanFolder(root string) ([]Finding, []error, error) {
 	findings := []Finding{}
 	scanErrors := []error{}
 	walkErr := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
-			return err
+			if path == root {
+				return err
+			}
+			wrapped := fmt.Errorf("Walking %s: %w", path, err)
+			scanErrors = append(scanErrors, wrapped)
+			return nil
 		}
-		if d.IsDir() && (d.Name() == ".git" || d.Name() == "node_modules") {
+		if d.IsDir() && (d.Name() == ".git" || d.Name() == "node_modules") && (path != root) {
 			return filepath.SkipDir
 		}
 		if d.IsDir() {
@@ -67,21 +74,28 @@ func scanFolder(root string) ([]Finding, error, []error) {
 		}
 		info, err := d.Info()
 		if err != nil {
-			scanErrors = append(scanErrors, err)
+			wrapped := fmt.Errorf("Reading File %s: %w", path, err)
+			scanErrors = append(scanErrors, wrapped)
 			return nil
 		}
 		if !info.Mode().IsRegular() {
 			return nil
 		}
-		findingsFile, err := scanFile(path)
-		if err != nil {
-			scanErrors = append(scanErrors, err)
+		if info.Size() > maxSize {
+			wrapped := fmt.Errorf("Skipping %s file, size too large %d bytes", path, info.Size())
+			scanErrors = append(scanErrors, wrapped)
 			return nil
 		}
+		findingsFile, err := scanFile(path)
 		findings = append(findings, findingsFile...)
+		if err != nil {
+			wrapped := fmt.Errorf("Scanning File %s: %w", path, err)
+			scanErrors = append(scanErrors, wrapped)
+			return nil
+		}
 		return nil
 	})
-	return findings, walkErr, scanErrors
+	return findings, scanErrors, walkErr
 }
 
 func maskValue(value string) string {
@@ -123,18 +137,20 @@ func awsDetect(value string) (string, bool) {
 }
 
 func main() {
-	findings, err := scanFile("testdata/sample.env")
-	if err != nil {
-		panic(err)
+	if len(os.Args) < 2 {
+		fmt.Fprintln(os.Stderr, "Usage: leakseer <folder>")
+		os.Exit(2)
 	}
-	fmt.Println("Number of findings:", len(findings))
-	for _, finding := range findings {
-		fmt.Printf("%s:%d  %s  %s\n", finding.File, finding.Line, finding.Rule, finding.Preview)
-	}
-	folderFindings, err, errors := scanFolder("testdata/walk")
+	folderFindings, allErr, err := scanFolder(os.Args[1])
 	if err != nil {
-		panic(err)
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
 	}
 	fmt.Println("Folder findings:", len(folderFindings))
-	fmt.Println(errors)
+	for _, finding := range folderFindings {
+		fmt.Printf("%s:%d  %s  %s\n", finding.File, finding.Line, finding.Rule, finding.Preview)
+	}
+	for _, e := range allErr {
+		fmt.Fprintln(os.Stderr, e)
+	}
 }
