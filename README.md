@@ -20,4 +20,12 @@ A command-line tool, written in Go, that scans files and folders for leaked secr
 - [ ] Docs, tests and CI
 
 ## Usage
+
+```
 go run . <folder>
+```
+
+You can also pass a single file instead of a folder.
+
+- Warnings (unreadable files, skipped files) are printed to stderr.
+- Exit code 2 means the scan could not run (missing argument, or the folder could not be read).
