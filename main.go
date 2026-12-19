@@ -27,6 +27,7 @@ type Detector interface {
 type awsDetector struct{}
 
 var awsPattern = regexp.MustCompile(`\bAKIA[A-Z0-9]{16}\b`)
+var detectors = []Detector{awsDetector{}}
 
 func (a awsDetector) Name() string {
 	return "aws_access_key"
@@ -53,21 +54,18 @@ func scanFile(path string) ([]Finding, error) {
 	for scanner.Scan() {
 		lineNum++
 		currentLine := scanner.Text()
-		_, value, ok := extractValue(currentLine)
-		if !ok {
-			continue
+		for _, d := range detectors {
+			match, ok := d.Find(currentLine)
+			if ok {
+				finding := Finding{
+					File:    path,
+					Line:    lineNum,
+					Rule:    d.Name(),
+					Preview: maskValue(match),
+				}
+				findings = append(findings, finding)
+			}
 		}
-		rule, ok := awsDetect(value)
-		if !ok {
-			continue
-		}
-		finding := Finding{
-			File:    path,
-			Line:    lineNum,
-			Rule:    rule,
-			Preview: maskValue(value),
-		}
-		findings = append(findings, finding)
 	}
 	err = scanner.Err()
 	if err != nil {
@@ -144,18 +142,6 @@ func extractValue(line string) (string, string, bool) {
 		return "", "", false
 	}
 	return key, value, true
-}
-
-func awsDetect(value string) (string, bool) {
-	if len(value) == 20 && strings.HasPrefix(value, "AKIA") {
-		for _, c := range value[4:] {
-			if !((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
-				return "", false
-			}
-		}
-		return "aws_access_key", true
-	}
-	return "", false
 }
 
 func main() {
