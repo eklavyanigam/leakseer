@@ -6,5 +6,5 @@ type Detector interface {
 }
 
 func All() []Detector {
-	return []Detector{AWSDetector{}}
+	return []Detector{AWSDetector{}, GitHubDetector{}}
 }
